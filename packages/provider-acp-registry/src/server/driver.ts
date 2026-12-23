@@ -60,6 +60,7 @@ import type {
 } from "./probe.ts";
 import { makeAcpRegistrySessionPages } from "./sessionPages.ts";
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
+import { makeKimiUsageLimitsReader } from "./kimiUsageLimits.ts";
 import * as AcpRegistryRuntimeCoordinator from "./AcpRegistryRuntimeCoordinator.ts";
 import * as AcpRegistryAuthenticationState from "./authenticationState.ts";
 import {
@@ -1334,6 +1335,16 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
         ...snapshot,
         refresh: snapshot.refresh.pipe(Effect.tap(() => controller.refreshMethods ?? Effect.void)),
       },
+      ...(effectiveConfig.agentId === "kimi-code"
+        ? {
+            readUsageLimitsOnDemand: makeKimiUsageLimitsReader({
+              fileSystem,
+              path,
+              environment: processEnvironment,
+              snapshot,
+            }),
+          }
+        : {}),
       invalidateCaches: liveSnapshotSemaphore
         .withPermit(
           (Option.isSome(runtimeCoordinator)
